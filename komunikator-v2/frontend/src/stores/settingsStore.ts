@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { api } from '@/services/api';
+import { toast } from '@/components/Toast';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type AccentColor = 'cyan' | 'violet' | 'pink' | 'emerald' | 'amber' | 'rose';
@@ -174,7 +175,16 @@ export const useSettingsStore = create<SettingsState>()(
           },
         }));
         // Sync to backend
-        api.put(`/rooms/${roomId}/encryption`, { e2ee_enabled: enabled }).catch(console.error);
+        api.put(`/rooms/${roomId}/encryption`, { e2ee_enabled: enabled })
+          .then(() => {
+            toast.success(
+              enabled ? 'Encryption enabled' : 'Encryption disabled',
+              enabled ? 'Messages in this chat are now end-to-end encrypted' : 'Encryption has been turned off'
+            );
+          })
+          .catch(() => {
+            toast.error('Failed to update encryption settings');
+          });
       },
 
       isRoomE2EEEnabled: (roomId) => {
@@ -195,7 +205,13 @@ export const useSettingsStore = create<SettingsState>()(
             },
           },
         }));
-        api.put(`/rooms/${roomId}/encryption`, { mark_verified: true, fingerprint }).catch(console.error);
+        api.put(`/rooms/${roomId}/encryption`, { mark_verified: true, fingerprint })
+          .then(() => {
+            toast.success('Keys verified', 'This conversation is now verified as secure');
+          })
+          .catch(() => {
+            toast.error('Failed to save verification');
+          });
       },
 
       clearRoomVerification: (roomId) => {
@@ -311,8 +327,10 @@ export const useSettingsStore = create<SettingsState>()(
             sound_enabled: state.soundEnabled,
           });
           set({ lastSyncedAt: Date.now() });
+          toast.success('Settings saved', 'Your preferences have been updated');
         } catch (error) {
           console.error('Failed to sync settings to backend:', error);
+          toast.error('Failed to save settings', 'Please try again later');
         } finally {
           set({ isSyncing: false });
         }
