@@ -21,3 +21,5 @@ target
 #.idea/
 /python-test-server/__pycache__
 python-test-server/users.sqlite3
+/komunikator-v2/data/uploads
+/komunikator-v2/data

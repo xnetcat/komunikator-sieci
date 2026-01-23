@@ -1,0 +1,19 @@
+[package]
+name = "komunikator-transport"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+komunikator-core = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+futures = { workspace = true }
+mdns-sd = { workspace = true }
+sha2 = { workspace = true }
+hostname = { workspace = true }
