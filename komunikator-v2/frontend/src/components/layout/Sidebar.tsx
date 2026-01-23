@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { MessageSquare, Users, LogOut, Search, Settings, Moon, Sun, UsersRound } from 'lucide-react';
+import { MessageSquare, Users, LogOut, Search, Settings, Moon, Sun, UsersRound, UserPlus } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuthStore } from '@/stores/authStore';
 import { cn, getInitials } from '@/lib/utils';
 import { RoomList } from '../contacts/RoomList';
 import { UserList } from '../contacts/UserList';
+import { AddContactModal } from '../contacts/AddContactModal';
 import { CreateGroupModal } from '../groups';
 
 type Tab = 'chats' | 'users';
@@ -19,6 +20,7 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
+  const [isAddContactOpen, setIsAddContactOpen] = useState(false);
   const { user, logout } = useAuthStore();
 
   const toggleTheme = () => {
@@ -50,6 +52,13 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
             title={isDark ? 'Light mode' : 'Dark mode'}
           >
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+          <button
+            onClick={() => setIsAddContactOpen(true)}
+            className="btn-ghost h-8 w-8 rounded-lg btn-press"
+            title="Add Contact"
+          >
+            <UserPlus className="h-4 w-4" />
           </button>
           <button
             onClick={() => setIsCreateGroupOpen(true)}
@@ -156,6 +165,12 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
       <CreateGroupModal
         isOpen={isCreateGroupOpen}
         onClose={() => setIsCreateGroupOpen(false)}
+      />
+
+      {/* Add Contact Modal */}
+      <AddContactModal
+        isOpen={isAddContactOpen}
+        onClose={() => setIsAddContactOpen(false)}
       />
     </div>
   );

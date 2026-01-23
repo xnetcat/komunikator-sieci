@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Phone, Video, MoreVertical, ChevronLeft, Users, Info, Search, Bell, BellOff, Trash2, LogOut, Lock, LockOpen, ShieldCheck } from 'lucide-react';
+import { Phone, Video, MoreVertical, ChevronLeft, Users, Info, Search, Bell, BellOff, Trash2, LogOut, Lock, LockOpen, ShieldCheck, Shield } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRoomStore } from '@/stores/roomStore';
 import { useUserStore } from '@/stores/userStore';
@@ -9,12 +9,14 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { cn, getInitials } from '@/lib/utils';
 import { GroupInfoPanel } from '@/components/groups';
 import { SearchInChat } from './SearchInChat';
+import { E2EESetupModal } from '@/components/e2ee';
 
 export function ChatHeader() {
   const [isGroupInfoOpen, setIsGroupInfoOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isE2EESetupOpen, setIsE2EESetupOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { rooms, currentRoomId, setCurrentRoom, leaveRoom, deleteRoom } = useRoomStore();
   const { users } = useUserStore();
@@ -150,22 +152,35 @@ export function ChatHeader() {
           <div className="flex items-center gap-1.5">
             <h2 className="text-sm font-medium truncate">{displayName}</h2>
             {/* E2EE Indicator */}
-            {currentRoomId && isRoomE2EEEnabled(currentRoomId) && (
-              <div
+            {currentRoomId && currentRoom.room_type === 'direct' && (
+              <button
+                onClick={() => setIsE2EESetupOpen(true)}
                 className={cn(
-                  'flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium',
-                  isRoomVerified(currentRoomId)
-                    ? 'bg-success/10 text-success'
-                    : 'bg-primary/10 text-primary'
+                  'flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors',
+                  isRoomE2EEEnabled(currentRoomId)
+                    ? isRoomVerified(currentRoomId)
+                      ? 'bg-success/10 text-success hover:bg-success/20'
+                      : 'bg-primary/10 text-primary hover:bg-primary/20'
+                    : 'bg-muted text-muted-foreground hover:bg-muted/80'
                 )}
-                title={isRoomVerified(currentRoomId) ? 'End-to-end encrypted & verified' : 'End-to-end encrypted'}
+                title={
+                  isRoomE2EEEnabled(currentRoomId)
+                    ? isRoomVerified(currentRoomId)
+                      ? 'End-to-end encrypted & verified - Click to manage'
+                      : 'End-to-end encrypted - Click to verify'
+                    : 'Click to enable encryption'
+                }
               >
-                {isRoomVerified(currentRoomId) ? (
-                  <ShieldCheck className="h-3 w-3" />
+                {isRoomE2EEEnabled(currentRoomId) ? (
+                  isRoomVerified(currentRoomId) ? (
+                    <ShieldCheck className="h-3 w-3" />
+                  ) : (
+                    <Shield className="h-3 w-3" />
+                  )
                 ) : (
                   <Lock className="h-3 w-3" />
                 )}
-              </div>
+              </button>
             )}
           </div>
           <p className={cn(
@@ -366,6 +381,17 @@ export function ChatHeader() {
         <SearchInChat
           roomId={currentRoom.id}
           onClose={() => setIsSearchOpen(false)}
+        />
+      )}
+
+      {/* E2EE Setup Modal */}
+      {isE2EESetupOpen && currentRoom.room_type === 'direct' && getOtherUserId() && (
+        <E2EESetupModal
+          isOpen={isE2EESetupOpen}
+          onClose={() => setIsE2EESetupOpen(false)}
+          roomId={currentRoom.id}
+          peerId={getOtherUserId()!}
+          peerName={displayName}
         />
       )}
     </div>

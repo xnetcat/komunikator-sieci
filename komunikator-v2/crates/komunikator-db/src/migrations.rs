@@ -63,6 +63,38 @@ pub fn run_all(conn: &Connection) -> DbResult<()> {
         conn.execute("INSERT INTO schema_version (version) VALUES (3)", [])?;
     }
 
+    if current_version < 4 {
+        tracing::info!("Running migration v4: user_settings table");
+        conn.execute_batch(
+            r#"
+            CREATE TABLE IF NOT EXISTS user_settings (
+                user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                theme_mode TEXT DEFAULT 'system',
+                accent_color TEXT DEFAULT 'cyan',
+                message_permission TEXT DEFAULT 'everyone',
+                show_online_status INTEGER DEFAULT 1,
+                show_read_receipts INTEGER DEFAULT 1,
+                message_notifications INTEGER DEFAULT 1,
+                call_notifications INTEGER DEFAULT 1,
+                sound_enabled INTEGER DEFAULT 1,
+                updated_at INTEGER NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS room_encryption_settings (
+                room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                e2ee_enabled INTEGER DEFAULT 0,
+                verified INTEGER DEFAULT 0,
+                verified_at INTEGER,
+                fingerprint TEXT,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY (room_id, user_id)
+            );
+            "#,
+        )?;
+        conn.execute("INSERT INTO schema_version (version) VALUES (4)", [])?;
+    }
+
     tracing::info!("Database migrations complete");
     Ok(())
 }
