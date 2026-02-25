@@ -27,14 +27,14 @@ pub struct UsersListResponse {
     pub users: Vec<UserResponse>,
 }
 
-/// GET /api/users - Returns only the user's contacts (accepted)
+/// GET /api/users - Returns all users (for adding contacts)
 pub async fn list_users(
     State(state): State<Arc<AppState>>,
     auth_user: AuthUser,
 ) -> (StatusCode, Json<UsersListResponse>) {
-    // Get user's contact IDs (accepted contacts only)
-    let contact_ids = match state.contacts.get_contact_ids(auth_user.user_id) {
-        Ok(ids) => ids,
+    // Get all users from the database
+    let all_users = match state.users.list_all() {
+        Ok(users) => users,
         Err(_) => {
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -45,11 +45,13 @@ pub async fn list_users(
 
     let online_users = futures::executor::block_on(state.get_online_users());
 
-    // Fetch user details for each contact
-    let mut user_responses: Vec<UserResponse> = Vec::new();
-    for contact_id in contact_ids {
-        if let Ok(Some(u)) = state.users.find_by_id(contact_id) {
-            user_responses.push(UserResponse {
+    // Convert to response format, excluding the current user
+    let user_responses: Vec<UserResponse> = all_users
+        .into_iter()
+        .filter(|u| u.id != auth_user.user_id)
+        .map(|u| {
+            let is_online = online_users.contains(&u.id);
+            UserResponse {
                 id: u.id,
                 username: u.username,
                 display_name: u.display_name,
@@ -58,13 +60,10 @@ pub async fn list_users(
                     .unwrap_or_else(|_| "offline".to_string())
                     .trim_matches('"')
                     .to_string(),
-                is_online: online_users.contains(&u.id),
-            });
-        }
-    }
-
-    // Sort by username for consistent ordering
-    user_responses.sort_by(|a, b| a.username.cmp(&b.username));
+                is_online,
+            }
+        })
+        .collect();
 
     (StatusCode::OK, Json(UsersListResponse { users: user_responses }))
 }
