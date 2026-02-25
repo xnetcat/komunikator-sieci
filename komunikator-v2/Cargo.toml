@@ -33,7 +33,7 @@ rusqlite = { version = "0.33", features = ["bundled"] }
 
 # Authentication
 argon2 = { version = "0.5", features = ["std", "rand"] }
-jsonwebtoken = "9.3"
+jsonwebtoken = "10.3"
 
 # Utilities
 uuid = { version = "1.11", features = ["v4", "serde"] }
